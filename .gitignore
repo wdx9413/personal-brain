@@ -6,3 +6,7 @@ local/
 *.sqlite*
 *.zip
 .DS_Store
+
+.coverage*
+__pycache__/
+.ruff_cache/

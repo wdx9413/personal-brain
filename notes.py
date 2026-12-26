@@ -1,0 +1,149 @@
+"""Local Markdown notebook. Note text is data and never runs as a command."""
+
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+KEY = r"[a-z0-9][a-z0-9_-]{0,63}"
+LINK = re.compile(r"\[\[(" + KEY + r")\]\]")
+QUERIES = ("list", "search", "due", "links", "audit")
+
+
+def require(ok):
+    if not ok:
+        raise ValueError("请检查目录、笔记名、日期与文件格式")
+
+
+def check_root(root):
+    require(not any(p.is_symlink() for p in root.absolute().parents))
+    require(not root.is_symlink() and (not root.exists() or root.is_dir()))
+
+
+def validate(key, meta):
+    require(re.fullmatch(KEY, key))
+    require(isinstance(meta, dict) and set(meta) == {"title", "tags", "created", "due"})
+    require(isinstance(meta["tags"], list))
+    for label in [meta["title"], *meta["tags"]]:
+        require(isinstance(label, str) and label.strip() and label.isprintable())
+    for value in [meta["created"], meta["due"] or meta["created"]]:
+        require(date.fromisoformat(value).isoformat() == value)
+    require(meta["due"] is None or meta["due"] >= meta["created"])
+
+
+def render(meta, body):
+    return "<!-- " + json.dumps(meta, ensure_ascii=False) + " -->\n" + body
+
+
+def create(root, key, title, tags, due, body, today):
+    check_root(root)
+    meta = {"created": today.isoformat(), "title": title, "tags": tags, "due": due}
+    validate(key, meta)
+    require(body.strip())
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = root / (key + ".md")
+    with path.open("x", encoding="utf8") as f:
+        f.write(render(meta, body))
+    return path
+
+
+def read(root):
+    check_root(root)
+    records = {}
+    for file in sorted(root.glob("*.md")):
+        require(file.is_file() and not file.is_symlink())
+        header, _, body = file.read_text(encoding="utf8").partition("\n")
+        require(header.startswith("<!-- ") and header.endswith(" -->") and body.strip())
+        meta = json.loads(header[5:-4])
+        validate(file.stem, meta)
+        records[file.stem] = (meta, body)
+    return records
+
+
+def query(root, action, term, today):
+    require(action in QUERIES and (action not in ("search", "links") or term.strip()))
+    records = read(root)
+    result = []
+    for key, (meta, body) in records.items():
+        due = meta["due"] is not None and meta["due"] <= today.isoformat()
+        links = set(LINK.findall(body))
+        if action == "audit":
+            result.extend(
+                f"{key} -> {other}" for other in sorted(links - records.keys())
+            )
+        elif (
+            action == "list"
+            or (action == "due" and due)
+            or (action == "links" and term in links)
+            or (
+                action == "search"
+                and not due
+                and term.casefold()
+                in " ".join([key, meta["title"], *meta["tags"], body]).casefold()
+            )
+        ):
+            result.append(key)
+    return result
+
+
+def review(root, key, due, today):
+    check_root(root)
+    require(re.fullmatch(KEY, key))
+    lock = root / ".review.lock"
+    lock.mkdir(mode=0o700)
+    try:
+        path = root / (key + ".md")
+        require(not path.is_symlink())
+        original = path.read_bytes()
+        meta, body = read(root)[key]
+        require(date.fromisoformat(due) > today)
+        meta["due"] = due
+        validate(key, meta)
+        with TemporaryDirectory(dir=root) as tmp:
+            staged = Path(tmp) / "candidate"
+            staged.write_text(render(meta, body), encoding="utf8")
+            staged.chmod(0o600)
+            require(not path.is_symlink() and path.read_bytes() == original)
+            os.replace(staged, path)
+    finally:
+        lock.rmdir()
+
+
+def cli():  # pragma: no cover
+    parser = argparse.ArgumentParser(description="本地 Markdown 笔记")
+    parser.add_argument("--root", type=Path, default=Path("local"))
+    sub = parser.add_subparsers(dest="action", required=True)
+    new = sub.add_parser("new")
+    new.add_argument("key")
+    new.add_argument("title")
+    new.add_argument("--tag", action="append", default=[])
+    new.add_argument("--due")
+    update = sub.add_parser("review")
+    update.add_argument("key")
+    update.add_argument("due")
+    for action in QUERIES:
+        cmd = sub.add_parser(action)
+        if action in ("search", "links"):
+            cmd.add_argument("term")
+    a = parser.parse_args()
+    today = date.today()
+    if a.action == "new":
+        print(create(a.root, a.key, a.title, a.tag, a.due, sys.stdin.read(), today))
+    elif a.action == "review":
+        review(a.root, a.key, a.due, today)
+    else:
+        hits = query(a.root, a.action, getattr(a, "term", ""), today)
+        print(json.dumps(hits, ensure_ascii=False))
+        if hits and a.action == "audit":
+            sys.exit(1)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    try:
+        cli()
+    except (TypeError, ValueError, OSError, KeyError) as exc:
+        sys.exit(f"操作失败，请检查路径或笔记格式。{type(exc).__name__}")
