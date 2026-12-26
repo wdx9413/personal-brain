@@ -1,0 +1,21 @@
+GUIDE.md
+  s_d7e85091d4fdb9::t_8a90f16f598fde 36-42
+README.md
+  s_d7e85091d4fdb9::t_63a1d508a50bfe 5-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9184a4c233655ed64b5a495637f840bb0074ab25",
+  "prompts": {},
+  "sessions": {
+    "s_d7e85091d4fdb9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b028-0165-7a33-b8ba-0be917b3bd8e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "wdx9413 <33523012+wdx9413@users.noreply.github.com>"
+    }
+  }
+}
