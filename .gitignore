@@ -1,0 +1,8 @@
+local/
+.env*
+*.pem
+*.key
+*.log
+*.sqlite*
+*.zip
+.DS_Store
