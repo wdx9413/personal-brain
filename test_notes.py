@@ -95,3 +95,11 @@ class NotesTest(unittest.TestCase):
             notes.review(self.root, "one", "2031-01-01", TODAY)
         self.assertTrue(self.a.read_text().endswith(" changed"))
         self.assertFalse(lock.exists())
+
+    def test_digest(self):
+        result = notes.digest(self.root, TODAY)
+        self.assertEqual(result, {"active": 1, "due": 1, "new": 2, "unresolved": 0})
+        self.assertNotIn("Reading", str(result))
+        self.assertEqual(notes.digest(self.root, date(2030, 1, 8))["new"], 0)
+        self.b.write_text(self.b.read_text() + "[[absent]]")
+        self.assertEqual(notes.digest(self.root, TODAY)["unresolved"], 1)

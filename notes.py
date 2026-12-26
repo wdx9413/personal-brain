@@ -5,7 +5,7 @@ import json
 import os
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -113,10 +113,30 @@ def review(root, key, due, today):
         lock.rmdir()
 
 
+def digest(root, today):
+    records = read(root)
+    due = 0
+    created = 0
+    missing = 0
+    for meta, body in records.values():
+        due += int(meta["due"] is not None and meta["due"] <= today.isoformat())
+        created += int(
+            today - timedelta(days=7) < date.fromisoformat(meta["created"]) <= today
+        )
+        missing += len(set(LINK.findall(body)) - records.keys())
+    return {
+        "active": len(records) - due,
+        "due": due,
+        "new": created,
+        "unresolved": missing,
+    }
+
+
 def cli():  # pragma: no cover
     parser = argparse.ArgumentParser(description="本地 Markdown 笔记")
     parser.add_argument("--root", type=Path, default=Path("local"))
     sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("digest")
     new = sub.add_parser("new")
     new.add_argument("key")
     new.add_argument("title")
@@ -133,6 +153,8 @@ def cli():  # pragma: no cover
     today = date.today()
     if a.action == "new":
         print(create(a.root, a.key, a.title, a.tag, a.due, sys.stdin.read(), today))
+    elif a.action == "digest":
+        print(json.dumps(digest(a.root, today)))
     elif a.action == "review":
         review(a.root, a.key, a.due, today)
     else:
