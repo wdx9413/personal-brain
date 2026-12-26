@@ -1,42 +1,28 @@
-# Personal Brain
+# 个人知识库
 
-个人阅读、练习和复盘的 Markdown 笔记库。用 Python 3.11 以上即可记录、搜索、查反向链接和安排复习。默认目录 local 已被 Git 忽略。不会同步聊天、任务记录或其他笔记库。
+[写一篇笔记](GUIDE.md) · [挑选值得留的内容](notes/keep-or-skip.md) · [个人项目工具](https://github.com/wdx9413/personal-agent-kit)
 
-## 开始记录
+## 用 AI 做个人项目
 
-在仓库根目录运行。正文从标准输入读取，避免把长文放进命令参数。
+**[只有三行回答，为什么用掉了 11,812 个 Token？](notes/short-answer-cost.md)**
+一次读书会提纲测试，说明为什么要同时看调用次数和用量，以及为什么设了上限仍可能超出。
 
-```sh
-python3 -I notes.py new book '阅读方法' --tag 阅读 < templates/reading.md
-printf '下周试着向朋友讲清楚一个概念。参考 [[book]]。' | python3 -I notes.py new practice '复述练习'
-python3 -I notes.py search 阅读
-python3 -I notes.py links book
-python3 -I notes.py audit
-```
+| 我遇到的事 | 打开后能查到什么 |
+| --- | --- |
+| [排了任务，草稿迟迟没来](notes/recover-draft.md) | 从依赖、预算、人工审核和暂停状态逐项排查 |
+| [修正稿送审，怎么确认验的是这一份](notes/review-binding.md) | 退回后漏填仓库路径的漏洞，以及四个复验场景 |
+| [改了复习日期，正文却回到了昨天](notes/review-conflict.md) | 两个编辑器的写入顺序，以及锁能防住什么 |
+| [先写结论会减少返工吗](notes/format-trial.md) | 待验证的试验，什么情况下应该恢复原写法 |
 
-阅读笔记保存在 local/book.md。直接编辑正文，保留文件首行的元数据。笔记名用小写英文、数字、短横线或下划线，首字符为英文或数字，最长 64 个字符。创建命令拒绝覆盖同名文件。
+## 读过之后，能改变什么做法
 
-## 每周回顾
+- [交接时要把所有历史都塞进上下文吗？](notes/long-context.md) 从检索实验看信息位置的影响，区分论文结论和个人做法。
+- [刚读完觉得很熟，几天后却讲不出来怎么办？](notes/recall-practice.md) 合上原文，试着回答文末的问题，再对照来源纠错。
 
-1. `python3 -I notes.py due` 找到今天或此前到期的笔记。创建时可以加 --due 和日期。日期按本机日历计算。
-2. 回到来源检查旧判断，把变化和原因写在正文里。确认后运行 `python3 -I notes.py review book 2030-01-01`，把示例日期换成下次要检查的未来日期。复核期间会临时创建 .review.lock 目录，若发现并发修改则停止替换。请先保存并关闭编辑器。操作异常中断时，先确认没有复核在运行，再检查空锁目录。
-3. `python3 -I notes.py list` 列出全部笔记。search 匹配名称、标题、标签和正文，排除到期笔记。links 返回引用指定笔记的名称。audit 检查形如 [[book]] 的引用是否有对应目标，发现断链返回非零退出码。
-4. 用 [复盘模板](templates/reflection.md) 记录一项具体改变。需要长期保留的判断可用 [决策模板](templates/decision.md)。
+## 下次怎么记
 
-## 保存边界
+从一个下次还会问的问题开始。写清答案的依据，留一个能复查的动作。遇到反例就更新原文。
 
-使用独立目录分开管理草稿和确认可存到个人账号的笔记。目录之间不互查，目录及其上层不能是软链接。工具只处理指定目录第一层、由 new 创建的 Markdown 文件。手工核对内容和来源后，才考虑将单条笔记放进 notes 并用 `python3 -I notes.py --root notes audit` 检查。真实本地笔记需自行做好私人备份。
+[阅读](templates/reading.md) · [决策](templates/decision.md) · [复盘](templates/reflection.md) · [试验](templates/experiment.md)
 
-不要存工作记录、受限制资料、他人私密信息、密钥或含授权参数的链接。提交前逐一查看文件和完整差异。私人仓库并不保证所有内容都适合上传。用 `python3 -m unittest` 运行临时目录中的测试。
-
-## 接收本人核过的草稿
-
-`python3 -I notes.py digest` 仅输出有效笔记数、到期数、含今天在内七天新增数和断链数，不输出笔记名或正文。所有统计都在本地完成。笔记库不会调用模型。
-
-如果同时安装了 Personal Agent Kit，可以手动将一条已确认的个人草稿写入本地笔记。把示例编号换成本人看过且已接受的那条，再决定是否保存。管道只从队列读，笔记不会回传。
-
-```sh
-python3 -I ../personal-agent-kit/worker.py export 1 | python3 -I notes.py new workshop '读书会草稿' --tag 练习
-```
-
-空内容、未通过的草稿和已有同名文件不会覆盖原笔记。保存后仍需核对事实和正文中的链接。请勿使用任何来自工作系统的材料。
+草稿默认只在本机。这里收录经过筛选的个人经验和公开资料笔记。工作材料、私人对话和账号信息都留在原处。

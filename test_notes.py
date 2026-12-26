@@ -103,3 +103,52 @@ class NotesTest(unittest.TestCase):
         self.assertEqual(notes.digest(self.root, date(2030, 1, 8))["new"], 0)
         self.b.write_text(self.b.read_text() + "[[absent]]")
         self.assertEqual(notes.digest(self.root, TODAY)["unresolved"], 1)
+
+    def test_library(self):
+        self.assertIn("# Reading\n", self.a.read_text())
+        self.b.write_text(self.b.read_text().replace("[[one]]", "[第一篇](one.md)"))
+        self.assertEqual(notes.query(self.root, "links", "one", TODAY), ["two"])
+        self.assertEqual(notes.digest(self.root, TODAY)["unresolved"], 0)
+        self.assertEqual(
+            notes.library(self.root, "book", TODAY), ["one · Reading · books"]
+        )
+        self.assertEqual(notes.library(self.root, "follow", TODAY), [])
+        self.assertEqual(len(notes.library(self.root, "", TODAY)), 1)
+        self.b.write_text(self.b.read_text().replace("one.md", "gone.md"))
+        self.assertEqual(notes.query(self.root, "audit", "", TODAY), ["two -> gone"])
+        self.assertEqual(notes.digest(self.root, TODAY)["unresolved"], 1)
+        c = notes.create(
+            self.root, "three", "Third", [], None, "# Third\n\nA note", TODAY
+        )
+        self.assertEqual(c.read_text().count("# Third"), 1)
+        self.assertIn("three · Third", notes.library(self.root, "", TODAY))
+
+    def test_source(self):
+        for source in [" ", "a\nb"]:
+            with self.assertRaises(ValueError):
+                notes.create(self.root, "test", "Test", [], None, "Body", TODAY, source)
+        path = notes.create(self.root, "test", "Test", [], None, "Body", TODAY, "Book")
+        self.assertIn("**来源**  Book", path.read_text())
+
+    def test_shelf(self):
+        base = Path(__file__).resolve().parent
+        shelf = base / "notes"
+        home = (base / "README.md").read_text()
+        self.assertTrue(notes.read(shelf))
+        for key, (meta, body) in notes.read(shelf).items():
+            self.assertIn(f"(notes/{key}.md)", home)
+            self.assertIn("# " + meta["title"], body)
+        self.assertEqual(notes.query(shelf, "audit", "", TODAY), [])
+
+    def test_examples_are_not_links(self):
+        body = r"""
+`[sample](absent.md)` and \[escaped](none.md) and \[[hidden]]
+```md
+[[hidden]] [more](missing.md)
+```
+~~~
+[another](missing.md)
+~~~
+[real](one.md) [[two]]
+"""
+        self.assertEqual(notes.references(body), {"one", "two"})

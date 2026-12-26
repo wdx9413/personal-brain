@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 KEY = r"[a-z0-9][a-z0-9_-]{0,63}"
 LINK = re.compile(r"\[\[(" + KEY + r")\]\]")
+MARKDOWN = re.compile(r"(?<!!)\[[^\]\n]+\]\((?:\./)?(" + KEY + r")\.md(?:#[^)]*)?\)")
 QUERIES = ("list", "search", "due", "links", "audit")
 
 
@@ -39,11 +40,40 @@ def render(meta, body):
     return "<!-- " + json.dumps(meta, ensure_ascii=False) + " -->\n" + body
 
 
-def create(root, key, title, tags, due, body, today):
+# Exclude fenced examples, inline code and escaped opening brackets.
+EXAMPLE = re.compile(
+    r"^ {0,3}(?P<fence>`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}(?P=fence)[ \t]*$|\Z)"
+    r"|(?P<inline>`+)[^\n]*?(?P=inline)|\\\[",
+    re.MULTILINE | re.DOTALL,
+)
+
+
+def references(body):
+    body = EXAMPLE.sub(" ", body)
+    return set(LINK.findall(body)) | set(MARKDOWN.findall(body))
+
+
+def library(root, term, today):
+    results = []
+    for key, (meta, body) in read(root).items():
+        if meta["due"] and meta["due"] <= today.isoformat():
+            continue
+        caption = " · ".join([key, meta["title"], *meta["tags"]])
+        if term.casefold() in (caption + " " + body).casefold():
+            results.append(caption)
+    return results
+
+
+def create(root, key, title, tags, due, body, today, source=None):
     check_root(root)
     meta = {"created": today.isoformat(), "title": title, "tags": tags, "due": due}
     validate(key, meta)
     require(body.strip())
+    if source is not None:
+        require(source.strip() and source.splitlines() == [source])
+        body = body.rstrip() + "\n\n**来源**  " + source.strip() + "\n"
+    if not body.lstrip().startswith("# "):
+        body = f"# {title}\n\n" + body
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = root / (key + ".md")
     with path.open("x", encoding="utf8") as f:
@@ -70,7 +100,7 @@ def query(root, action, term, today):
     result = []
     for key, (meta, body) in records.items():
         due = meta["due"] is not None and meta["due"] <= today.isoformat()
-        links = set(LINK.findall(body))
+        links = references(body)
         if action == "audit":
             result.extend(
                 f"{key} -> {other}" for other in sorted(links - records.keys())
@@ -123,7 +153,7 @@ def digest(root, today):
         created += int(
             today - timedelta(days=7) < date.fromisoformat(meta["created"]) <= today
         )
-        missing += len(set(LINK.findall(body)) - records.keys())
+        missing += len(references(body) - records.keys())
     return {
         "active": len(records) - due,
         "due": due,
@@ -134,13 +164,15 @@ def digest(root, today):
 
 def cli():  # pragma: no cover
     parser = argparse.ArgumentParser(description="本地 Markdown 笔记")
-    parser.add_argument("--root", type=Path, default=Path("local"))
+    parser.add_argument("--root", type=Path, default=None)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("digest")
+    sub.add_parser("library").add_argument("term", nargs="?", default="")
     new = sub.add_parser("new")
     new.add_argument("key")
     new.add_argument("title")
     new.add_argument("--tag", action="append", default=[])
+    new.add_argument("--source")
     new.add_argument("--due")
     update = sub.add_parser("review")
     update.add_argument("key")
@@ -151,8 +183,19 @@ def cli():  # pragma: no cover
             cmd.add_argument("term")
     a = parser.parse_args()
     today = date.today()
+    if a.action == "library":
+        print(
+            "\n".join(library(a.root or Path("notes"), a.term, today))
+            or "没有匹配的现行笔记。"
+        )
+        return
+    a.root = a.root or Path("local")
     if a.action == "new":
-        print(create(a.root, a.key, a.title, a.tag, a.due, sys.stdin.read(), today))
+        print(
+            create(
+                a.root, a.key, a.title, a.tag, a.due, sys.stdin.read(), today, a.source
+            )
+        )
     elif a.action == "digest":
         print(json.dumps(digest(a.root, today)))
     elif a.action == "review":
