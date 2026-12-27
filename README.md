@@ -11,6 +11,31 @@
 | 以后还会问的问题 | [templates/](templates/) | 多篇文章需要相同提问时才改模板 |
 | 搜索、到期复习、反向链接 | [notes.py](notes.py) | 功能变化配套更新[测试](test_notes.py)和[指南](GUIDE.md) |
 
+## AI Native 工作方法
+
+[从还错一本书开始](topics/ai-native/README.md) · [离线练习](https://github.com/wdx9413/personal-agent-kit)，见 `workflows/ai-native.md`
+
+<details>
+<summary>按问题找 15 篇笔记</summary>
+
+- [我把哪些决定留给自己](notes/principles.md)
+- [怎样把一句模糊的要求变成能验收的任务](notes/task-design.md)
+- [什么时候值得单独设一个角色](notes/agent-design.md)
+- [两个人怎样一起做事才不会互相覆盖](notes/collaboration.md)
+- [什么时候值得换更强的模型](notes/model-selection.md)
+- [新会话需要知道多少前情](notes/context-engineering.md)
+- [怎样让第一次接触产品的人读懂需求](notes/product-design.md)
+- [小工具什么时候需要更复杂的设计](notes/architecture-design.md)
+- [背景、现状和目标怎样写才不重复](notes/writing.md)
+- [我怎样把一次代码改动交给 AI](notes/engineering.md)
+- [做完一次事情以后，哪些值得记](notes/memory.md)
+- [从一次踩坑到一个可复用技能](notes/skill-evolution.md)
+- [哪些事可以放心交给定时任务](notes/automation.md)
+- [怎么看 AI 做对了，还是只是说得对](notes/evaluation.md)
+- [怎样判断一次流程调整值得保留](notes/continuous-improvement.md)
+
+</details>
+
 ## 用 AI 做个人项目
 
 **[只有三行回答，为什么用掉了 11,812 个 Token？](notes/short-answer-cost.md)**
