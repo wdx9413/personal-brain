@@ -2,7 +2,9 @@
 
 [写一篇笔记](GUIDE.md) · [挑选值得留的内容](notes/keep-or-skip.md) · [个人项目工具](https://github.com/wdx9413/personal-agent-kit)
 
-这里记下做过的选择、改变想法的原因和可以重复做的练习。任务进度、派工和用量明细由个人项目工具管理。只用这个仓库也能写作和复习。
+这里回答的是“下次遇到类似问题，我会怎样判断，什么证据会让我改主意？”想知道项目做到哪一步，回到 [Personal Agent Kit](https://github.com/wdx9413/personal-agent-kit/blob/main/workflows/ai-native.md) 或原项目；想复用项目经验，用 `craft-context` 找线索并核对出处。个人笔记不替代项目事实。
+
+**这是公开仓库。** 草稿先留在本机 `local/`。只把本人筛选、核实且允许公开的内容单独写进 `notes/`。不自动同步任务簿、模型对话、项目记忆或草稿队列。
 
 | 内容 | 放在哪里 | 何时整理 |
 | --- | --- | --- |
@@ -13,7 +15,9 @@
 
 ## AI Native 工作方法
 
-[从还错一本书开始](topics/ai-native/README.md) · [离线练习](https://github.com/wdx9413/personal-agent-kit)，见 `workflows/ai-native.md`
+[从还错一本书开始](topics/ai-native/README.md) · [离线练习与交接步骤](https://github.com/wdx9413/personal-agent-kit/blob/main/workflows/ai-native.md)
+
+查正式笔记先运行 `python -X utf8 -I notes.py library 复盘`，再用 `python -X utf8 -I notes.py --root notes due` 查到期内容。`search` 默认只查本机草稿。命令在本仓根目录执行，macOS/Linux 可用 `python3`。
 
 <details>
 <summary>按问题找 15 篇笔记</summary>
