@@ -17,7 +17,11 @@
 
 [从还错一本书开始](topics/ai-native/README.md) · [离线练习与交接步骤](https://github.com/wdx9413/personal-agent-kit/blob/main/workflows/ai-native.md)
 
-查正式笔记先运行 `python -X utf8 -I notes.py library 复盘`，再用 `python -X utf8 -I notes.py --root notes due` 查到期内容。`search` 默认只查本机草稿。命令在本仓根目录执行，macOS/Linux 可用 `python3`。
+在本仓根目录用 `python -X utf8 -I notes.py library 复盘` 查正式笔记，换成你要找的词。它略过到期项，`search` 默认只查本机草稿。macOS/Linux 可用 `python3`。
+
+想找下一件值得验证的事，运行 `python -X utf8 -I notes.py --root notes review-queue`。先看哪些旧判断到了复查日期，再看哪些试验还缺证据。只查到期项仍用 `python -X utf8 -I notes.py --root notes due`。
+
+例如，读到“先写结论能减少返工”，可以请 AI [设计一个反例](GUIDE.md#请-ai-设计下一次检验)：读者更快说出了下一步，却漏掉了必须先满足的条件，这算改进吗？等真正试过，再由自己决定要不要改写原来的判断。
 
 <details>
 <summary>按问题找 15 篇笔记</summary>

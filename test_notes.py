@@ -1,3 +1,6 @@
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import date
@@ -83,6 +86,99 @@ class NotesTest(unittest.TestCase):
         (craft / 'follow').symlink_to(self.root, target_is_directory=True)
         with self.assertRaises(ValueError):
             notes.read(self.root)
+
+    def test_review_queue_rejects_directory_links_to_drafts(self):
+        def link_to_drafts(path):
+            if sys.platform == "win32":
+                import _winapi
+
+                _winapi.CreateJunction(str(self.root), str(path))
+            else:
+                path.symlink_to(self.root, target_is_directory=True)
+
+        shelf = self.root.parent / "notes"
+        link_to_drafts(shelf)
+        with self.assertRaises(ValueError):
+            notes.review_queue(shelf, TODAY)
+        with self.assertRaises(ValueError):
+            notes.review_queue(shelf / "child", TODAY)
+        if shelf.is_symlink():
+            shelf.unlink()
+        else:
+            shelf.rmdir()
+        shelf.mkdir()
+        link_to_drafts(shelf / "craft")
+        with self.assertRaises(ValueError):
+            notes.review_queue(shelf, TODAY)
+
+    def test_formal_library_refuses_files_shared_with_private_drafts(self):
+        shelf = self.root.parent / 'notes'
+        nested = shelf / 'craft' / 'experience'
+        nested.mkdir(parents=True)
+        original = self.a.read_bytes()
+        for alias in (shelf / 'linked.md', nested / 'linked.md'):
+            alias.hardlink_to(self.a)
+            with self.subTest(alias=alias), self.assertRaises(ValueError):
+                notes.library(shelf, 'books', TODAY)
+            with self.assertRaises(ValueError):
+                notes.review_queue(shelf, TODAY)
+            with self.assertRaises(ValueError):
+                notes.review(shelf, 'linked', '2031-01-01', TODAY)
+            self.assertEqual(self.a.read_bytes(), original)
+            alias.unlink()
+        self.assertEqual(notes.review_queue(shelf, TODAY), [])
+
+    def test_review_queue_distinguishes_an_unreadable_library_from_an_empty_one(self):
+        from unittest.mock import patch
+
+        with patch.object(Path, "lstat", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                notes.review_queue(self.root, TODAY)
+
+    def test_review_queue_prioritizes_due_without_duplicating_trials(self):
+        trial = "**状态　待验证。**\n\n比较两次结果。"
+        nested = self.root / "craft" / "experience"
+        notes.create(nested, "alpha", "实验", ["实验"], None, trial, TODAY)
+        notes.create(self.root, "beta", "新试验", ["试验"], "2030-01-02", "状态：待验证", TODAY)
+        notes.create(self.root, "zed", "旧试验", ["实验"], "2029-12-31", trial, date(2029, 1, 1))
+        self.assertEqual(notes.review_queue(self.root, TODAY), [
+            {"key": "zed", "reason": "due", "due": "2029-12-31"},
+            {"key": "two", "reason": "due", "due": "2030-01-01"},
+            {"key": "alpha", "reason": "trial", "due": None},
+            {"key": "beta", "reason": "trial", "due": "2030-01-02"},
+        ])
+        self.assertEqual(notes.query(self.root, "due", "", TODAY), ["two", "zed"])
+        self.assertEqual(notes.library(self.root, "实验", TODAY), ["alpha · 实验 · 实验"])
+        self.assertEqual(notes.query(self.root, "search", "旧试验", TODAY), [])
+
+    def test_review_queue_excludes_mentions_examples_and_completed_trials(self):
+        for key, tags, body in [
+            ("reading", ["阅读"], "状态：待验证"),
+            ("mention", ["实验"], "上次的状态：待验证"),
+            ("done", ["试验"], "状态：已验证。\n\n更改前：\n状态：待验证"),
+            ("example", ["实验"], "```md\n**状态　待验证。**\n```\n`状态：待验证`"),
+            ("similar", ["实验"], "状态：待验证据不足"),
+        ]:
+            notes.create(self.root, key, "待验证", tags, None, body, TODAY)
+        self.assertEqual(notes.review_queue(self.root, date(2029, 12, 31)), [])
+
+    def test_review_queue_cli_defaults_to_the_public_library_only(self):
+        def queue(*options):
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-X", "utf8", "-I", str(Path(notes.__file__).resolve()),
+                 *options, "review-queue"], cwd=self.root.parent,
+            ))
+
+        self.a.write_text("invalid private draft", encoding="utf8")
+        self.assertEqual(queue(), [])
+        shelf = self.root.parent / "notes"
+        path = notes.create(shelf, "entry", "Title", ["实验"], None, "**状态　待验证。**", TODAY)
+        before = path.read_bytes()
+        expected = [{"key": "entry", "reason": "trial", "due": None}]
+        self.assertEqual(queue(), expected)
+        self.assertEqual(queue("--root", "notes"), expected)
+        self.assertEqual(queue("--root", "empty"), [])
+        self.assertEqual(path.read_bytes(), before)
 
     def test_review(self):
         notes.review(self.root, "two", "2030-03-01", TODAY)

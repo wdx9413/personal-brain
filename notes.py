@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -13,6 +14,9 @@ KEY = r"[a-z0-9][a-z0-9_-]{0,63}"
 LINK = re.compile(r"\[\[(" + KEY + r")\]\]")
 MARKDOWN = re.compile(r"(?<!!)\[[^\]\n]+\]\((?:\./)?(" + KEY + r")\.md(?:#[^)]*)?\)")
 QUERIES = ("list", "search", "due", "links", "audit")
+TRIAL_TAGS = {"实验", "试验"}
+TRIAL_STATUS = re.compile(r"^(?:\*\*)?状态(?:\*\*)?[ \t\u3000:：]+([^\s*。；]+)", re.MULTILINE)
+MOUNT_POINT_TAG = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)
 
 
 def require(ok):
@@ -20,9 +24,23 @@ def require(ok):
         raise ValueError("请检查目录、笔记名、日期与文件格式")
 
 
+def reject_link(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    require(not stat.S_ISLNK(info.st_mode))
+    if stat.S_ISREG(info.st_mode):
+        require(info.st_nlink == 1)
+    # Windows junctions are not symlinks. Path.is_junction is absent on Python 3.11.
+    require(getattr(info, "st_reparse_tag", 0) != MOUNT_POINT_TAG)
+
+
 def check_root(root):
-    require(not any(p.is_symlink() for p in root.absolute().parents))
-    require(not root.is_symlink() and (not root.exists() or root.is_dir()))
+    for parent in reversed(root.absolute().parents):
+        reject_link(parent)
+    reject_link(root)
+    require(not root.exists() or root.is_dir())
 
 
 def validate(key, meta):
@@ -53,10 +71,26 @@ def references(body):
     return set(LINK.findall(body)) | set(MARKDOWN.findall(body))
 
 
+def is_due(meta, today):
+    return meta["due"] is not None and meta["due"] <= today.isoformat()
+
+
+def review_queue(root, today):
+    due, trials = [], []
+    for key, (meta, body) in read(root).items():
+        if is_due(meta, today):
+            due.append({"key": key, "reason": "due", "due": meta["due"]})
+        elif not TRIAL_TAGS.isdisjoint(meta["tags"]):
+            status = TRIAL_STATUS.search(EXAMPLE.sub(" ", body))
+            if status and status[1] == "待验证":
+                trials.append({"key": key, "reason": "trial", "due": meta["due"]})
+    return sorted(due, key=lambda item: item["due"]) + trials
+
+
 def library(root, term, today):
     results = []
     for key, (meta, body) in read(root).items():
-        if meta["due"] and meta["due"] <= today.isoformat():
+        if is_due(meta, today):
             continue
         caption = " · ".join([key, meta["title"], *meta["tags"]])
         if term.casefold() in (caption + " " + body).casefold():
@@ -76,7 +110,7 @@ def note_paths(root):
         for file in current.iterdir():
             if current == root and file.name != "craft" and file.suffix != ".md":
                 continue
-            require(not file.is_symlink() and not getattr(file, 'is_junction', lambda: False)())
+            reject_link(file)
             if file.is_dir():
                 require(file.suffix != ".md")
                 pending.append(file)
@@ -123,7 +157,7 @@ def query(root, action, term, today):
     records = read(root)
     result = []
     for key, (meta, body) in records.items():
-        due = meta["due"] is not None and meta["due"] <= today.isoformat()
+        due = is_due(meta, today)
         links = references(body)
         if action == "audit":
             result.extend(
@@ -175,7 +209,7 @@ def digest(root, today):
     created = 0
     missing = 0
     for meta, body in records.values():
-        due += int(meta["due"] is not None and meta["due"] <= today.isoformat())
+        due += int(is_due(meta, today))
         created += int(
             today - timedelta(days=7) < date.fromisoformat(meta["created"]) <= today
         )
@@ -193,6 +227,7 @@ def cli():  # pragma: no cover
     parser.add_argument("--root", type=Path, default=None)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("digest")
+    sub.add_parser("review-queue", help="列出到期项和待验证的试验，默认查正式库")
     sub.add_parser("library").add_argument("term", nargs="?", default="")
     new = sub.add_parser("new")
     new.add_argument("key")
@@ -209,6 +244,9 @@ def cli():  # pragma: no cover
             cmd.add_argument("term")
     a = parser.parse_args()
     today = date.today()
+    if a.action == "review-queue":
+        print(json.dumps(review_queue(a.root or Path("notes"), today)))
+        return
     if a.action == "library":
         print(
             "\n".join(library(a.root or Path("notes"), a.term, today))

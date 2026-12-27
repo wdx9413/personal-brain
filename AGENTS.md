@@ -6,7 +6,9 @@
 
 在本仓根目录使用 Python 3.11+。以下用 `python -X utf8`，macOS/Linux 可换成 `python3 -X utf8`。
 
-- 正式笔记查重：`python -X utf8 -I notes.py library 复盘`。换成实际关键词。结果不含到期项，另查 `python -X utf8 -I notes.py --root notes due`；过期判断须复核，不直接引用。
+- 正式笔记查重：`python -X utf8 -I notes.py library 复盘`。换成实际关键词。结果不含到期项，另查 `python -X utf8 -I notes.py --root notes due`。
+- 准备复查：`python -X utf8 -I notes.py --root notes review-queue`。先核对到期项的来源，再看哪些试验具备验证条件。到期判断和待验证的假设都不能当作结论。
+- 从阅读、反例或已授权的工作中[提炼下次检验](GUIDE.md#请-ai-设计下一次检验)时，先给可推翻的预测和检查步骤。本人确认前不改正文、状态或复查日期。
 - 只有明确需要且获准时才查本机草稿：`python -X utf8 -I notes.py search 复盘`。默认 `search`、`due` 和 `audit` 都查 `local/`，空结果不能说明正式库里没有。
 - 同一问题优先补充证据，保留判断变化及原因。方法有用时，回到[个人流程](https://github.com/wdx9413/personal-agent-kit/blob/main/workflows/ai-native.md)设计下次验证，不自动修改技能、全局规则或项目记忆。
 
