@@ -64,8 +64,33 @@ def library(root, term, today):
     return results
 
 
+def note_paths(root):
+    # 仅将指定的 craft 子树纳入现有笔记命名空间。
+    check_root(root)
+    records = {}
+    pending = [root]
+    while pending:
+        current = pending.pop()
+        if not current.exists():
+            continue
+        for file in current.iterdir():
+            if current == root and file.name != "craft" and file.suffix != ".md":
+                continue
+            require(not file.is_symlink() and not getattr(file, 'is_junction', lambda: False)())
+            if file.is_dir():
+                require(file.suffix != ".md")
+                pending.append(file)
+            elif file.suffix == ".md":
+                require(file.is_file())
+                require(file.stem not in records)
+                records[file.stem] = file
+    return dict(sorted(records.items()))
+
+
 def create(root, key, title, tags, due, body, today, source=None):
     check_root(root)
+    if key in note_paths(root):
+        raise FileExistsError(key)
     meta = {"created": today.isoformat(), "title": title, "tags": tags, "due": due}
     validate(key, meta)
     require(body.strip())
@@ -84,8 +109,7 @@ def create(root, key, title, tags, due, body, today, source=None):
 def read(root):
     check_root(root)
     records = {}
-    for file in sorted(root.glob("*.md")):
-        require(file.is_file() and not file.is_symlink())
+    for file in note_paths(root).values():
         header, _, body = file.read_text(encoding="utf8").partition("\n")
         require(header.startswith("<!-- ") and header.endswith(" -->") and body.strip())
         meta = json.loads(header[5:-4])
@@ -126,7 +150,9 @@ def review(root, key, due, today):
     lock = root / ".review.lock"
     lock.mkdir(mode=0o700)
     try:
-        path = root / (key + ".md")
+        paths = note_paths(root)
+        require(key in paths)
+        path = paths[key]
         require(not path.is_symlink())
         original = path.read_bytes()
         meta, body = read(root)[key]

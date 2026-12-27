@@ -59,6 +59,31 @@ class NotesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             notes.read(alternate)
 
+    def test_craft_subfolders_have_unique_keys_and_review_in_place(self):
+        nested = self.root / 'craft' / 'experience' / '2030'
+        note = notes.create(nested, 'orchid', '兰花', ['观察'], None, 'See [[one]]', TODAY)
+        (nested / 'index.json').write_text('{}')
+        notes.create(self.root / 'other', 'stray', 'Other', [], None, 'not managed', TODAY)
+        self.assertEqual(notes.query(self.root, 'search', '观察', TODAY), ['orchid'])
+        self.assertEqual(notes.query(self.root, 'links', 'one', TODAY), ['orchid', 'two'])
+        self.assertNotIn('stray', notes.read(self.root))
+        self.assertEqual(notes.query(self.root, 'audit', '', TODAY), [])
+        notes.review(self.root, 'orchid', '2031-01-01', TODAY)
+        self.assertIn('2031-01-01', note.read_text(encoding='utf8'))
+        self.assertFalse((self.root / 'orchid.md').exists())
+        with self.assertRaises(FileExistsError):
+            notes.create(self.root, 'orchid', 'Duplicate', [], None, 'old', TODAY)
+        (self.root / 'orchid.md').write_bytes(note.read_bytes())
+        with self.assertRaises(ValueError):
+            notes.read(self.root)
+
+    def test_craft_does_not_follow_directory_links(self):
+        craft = self.root / 'craft'
+        craft.mkdir()
+        (craft / 'follow').symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            notes.read(self.root)
+
     def test_review(self):
         notes.review(self.root, "two", "2030-03-01", TODAY)
         self.assertEqual(notes.query(self.root, "search", "follow", TODAY), ["two"])
@@ -135,8 +160,9 @@ class NotesTest(unittest.TestCase):
         shelf = base / "notes"
         home = (base / "README.md").read_text()
         self.assertTrue(notes.read(shelf))
+        paths = notes.note_paths(shelf)
         for key, (meta, body) in notes.read(shelf).items():
-            self.assertIn(f"(notes/{key}.md)", home)
+            self.assertIn(f"({paths[key].relative_to(base).as_posix()})", home)
             self.assertIn("# " + meta["title"], body)
         self.assertEqual(notes.query(shelf, "audit", "", TODAY), [])
 
