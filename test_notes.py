@@ -62,7 +62,7 @@ class NotesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             notes.read(alternate)
 
-    def test_craft_subfolders_have_unique_keys_and_review_in_place(self):
+    def test_craft_unique_keys_and_in_place_review(self):
         nested = self.root / 'craft' / 'experience' / '2030'
         note = notes.create(nested, 'orchid', '兰花', ['观察'], None, 'See [[one]]', TODAY)
         (nested / 'index.json').write_text('{}')
@@ -87,7 +87,7 @@ class NotesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             notes.read(self.root)
 
-    def test_review_queue_rejects_directory_links_to_drafts(self):
+    def test_queue_rejects_draft_directory_links(self):
         def link_to_drafts(path):
             if sys.platform == "win32":
                 import _winapi
@@ -111,7 +111,7 @@ class NotesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             notes.review_queue(shelf, TODAY)
 
-    def test_formal_library_refuses_files_shared_with_private_drafts(self):
+    def test_library_rejects_hardlinks_to_drafts(self):
         shelf = self.root.parent / 'notes'
         nested = shelf / 'craft' / 'experience'
         nested.mkdir(parents=True)
@@ -128,14 +128,14 @@ class NotesTest(unittest.TestCase):
             alias.unlink()
         self.assertEqual(notes.review_queue(shelf, TODAY), [])
 
-    def test_review_queue_distinguishes_an_unreadable_library_from_an_empty_one(self):
+    def test_queue_distinguishes_unreadable_and_empty(self):
         from unittest.mock import patch
 
         with patch.object(Path, "lstat", side_effect=PermissionError):
             with self.assertRaises(PermissionError):
                 notes.review_queue(self.root, TODAY)
 
-    def test_review_queue_prioritizes_due_without_duplicating_trials(self):
+    def test_queue_due_first_without_duplicates(self):
         trial = "**状态　待验证。**\n\n比较两次结果。"
         nested = self.root / "craft" / "experience"
         notes.create(nested, "alpha", "实验", ["实验"], None, trial, TODAY)
@@ -151,7 +151,7 @@ class NotesTest(unittest.TestCase):
         self.assertEqual(notes.library(self.root, "实验", TODAY), ["alpha · 实验 · 实验"])
         self.assertEqual(notes.query(self.root, "search", "旧试验", TODAY), [])
 
-    def test_review_queue_excludes_mentions_examples_and_completed_trials(self):
+    def test_queue_skips_mentions_examples_and_done(self):
         for key, tags, body in [
             ("reading", ["阅读"], "状态：待验证"),
             ("mention", ["实验"], "上次的状态：待验证"),
@@ -162,7 +162,7 @@ class NotesTest(unittest.TestCase):
             notes.create(self.root, key, "待验证", tags, None, body, TODAY)
         self.assertEqual(notes.review_queue(self.root, date(2029, 12, 31)), [])
 
-    def test_review_queue_cli_defaults_to_the_public_library_only(self):
+    def test_queue_cli_defaults_to_public_only(self):
         def queue(*options):
             return json.loads(subprocess.check_output(
                 [sys.executable, "-X", "utf8", "-I", str(Path(notes.__file__).resolve()),

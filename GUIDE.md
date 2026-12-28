@@ -77,7 +77,7 @@ python3 -X utf8 -I notes.py new book '阅读方法' --tag 阅读 --source '个�
 1. 用 `library` 查同一问题，再看 `--root notes due`。已有正式页就复核证据，保留被纠正的判断。
 2. 新问题先在 `local/` 整理，写清结论、来源、反例和复查条件。本人逐篇确认可以公开后，再单独改写到 `notes/`。引用目标也必须在正式目录可用。
 3. 更新首页和相关专题索引。运行 `python -X utf8 -I notes.py --root notes audit` 检查笔记间引用，另行打开首页和专题页核对链接，再运行 `python -X utf8 -m unittest`。审阅完整差异，分别确认提交和推送授权。
-4. 再遇到相似问题，把判断变成[下一次任务的验收反例](https://github.com/wdx9413/personal-agent-kit/blob/main/templates/task.md)，回原项目核实。若事实相反，记录哪条证据改变了结论。
+4. 再遇到相似问题，把判断变成[下一次任务的验收反例](https://github.com/wdx9413/personal-agent-kit) 中的 `templates/task.md`，回原项目核实。若事实相反，记录哪条证据改变了结论。
 
 ## 接收本人核过的草稿
 

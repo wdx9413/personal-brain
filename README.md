@@ -2,7 +2,7 @@
 
 [写一篇笔记](GUIDE.md) · [挑选值得留的内容](notes/keep-or-skip.md) · [个人项目工具](https://github.com/wdx9413/personal-agent-kit)
 
-这里回答的是“下次遇到类似问题，我会怎样判断，什么证据会让我改主意？”想知道项目做到哪一步，回到 [Personal Agent Kit](https://github.com/wdx9413/personal-agent-kit/blob/main/workflows/ai-native.md) 或原项目；想复用项目经验，用 `craft-context` 找线索并核对出处。个人笔记不替代项目事实。
+这里回答的是“下次遇到类似问题，我会怎样判断，什么证据会让我改主意？”想知道项目做到哪一步，回到 [Personal Agent Kit](https://github.com/wdx9413/personal-agent-kit) 中的 `workflows/ai-native.md` 或原项目；想复用项目经验，用 `craft-context` 找线索并核对出处。个人笔记不替代项目事实。
 
 **这是公开仓库。** 草稿先留在本机 `local/`。只把本人筛选、核实且允许公开的内容单独写进 `notes/`。不自动同步任务簿、模型对话、项目记忆或草稿队列。
 
@@ -13,9 +13,15 @@
 | 以后还会问的问题 | [templates/](templates/) | 多篇文章需要相同提问时才改模板 |
 | 搜索、到期复习、反向链接 | [notes.py](notes.py) | 功能变化配套更新[测试](test_notes.py)和[指南](GUIDE.md) |
 
+## 从工作和阅读中提炼
+
+在本仓用 `python3 -I notes.py library 关键词` 检索正式笔记。其他项目已登记知识源时可用 `craft-ctx search 关键词 --source brain`。用 `notes.py --root notes review-queue` 看复查项。公司工作可以借鉴公开方法。反向提炼时先在允许的环境中写成独立的通用判断，保留适用范围、反例和复查方法。未确认可分享的内容留在原环境。
+
+例如，练习时发现重复点击可能创建两条记录，可以提炼为“重试前先查回执”。反例是首次提交没有回执，复查方式是用两次相同的模拟请求检查记录数。不要把真实系统名、内部链接和原始案例复制进本仓。经本人选择后，用 `craft-ctx curate plan --target brain-drafts --file retry.json` 预览私人改写稿。写入草稿、公开和推送分别确认。
+
 ## AI Native 工作方法
 
-[从还错一本书开始](topics/ai-native/README.md) · [离线练习与交接步骤](https://github.com/wdx9413/personal-agent-kit/blob/main/workflows/ai-native.md)
+[从还错一本书开始](topics/ai-native/README.md) · [离线练习与交接步骤](https://github.com/wdx9413/personal-agent-kit) 中的 `workflows/ai-native.md`
 
 在本仓根目录用 `python -X utf8 -I notes.py library 复盘` 查正式笔记，换成你要找的词。它略过到期项，`search` 默认只查本机草稿。macOS/Linux 可用 `python3`。
 
