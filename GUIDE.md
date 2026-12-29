@@ -11,7 +11,7 @@
 | 到期项和待验证的试验 | `python -X utf8 -I notes.py --root notes review-queue` |
 | 本机草稿 | `python -X utf8 -I notes.py search 复盘` |
 
-`library` 和 `search` 都跳过到期项。`library` 和 `review-queue` 默认只查 `notes/`，其余命令默认查 `local/`。换库时把 `--root` 放在子命令前。`local/` 被 Git 忽略，不是加密保险箱；只有本人允许时才查草稿。
+`library` 和 `search` 都跳过到期项和待验证的试验。`library` 和 `review-queue` 默认只查 `notes/`，其余命令默认查 `local/`。换库时把 `--root` 放在子命令前。`local/` 被 Git 忽略，不是加密保险箱；只有本人允许时才查草稿。
 
 ## 选一种写法
 
@@ -53,7 +53,7 @@ python3 -X utf8 -I notes.py new book '阅读方法' --tag 阅读 --source '个�
 先看 `python -X utf8 -I notes.py --root notes review-queue`。它只列待办，不会改正文、日期或状态，也不会调用模型。返回 JSON 数组，每项只有笔记名 `key`、原因 `reason` 和复查日期 `due`（无日期为 `null`）。没有待办时返回 `[]`。
 
 - `due`：今天或更早到期，日期早的在前。先回到来源核实，复查前不拿它作结论。
-- `trial`：标签含 `实验` 或 `试验`，正文第一条状态行写着 `状态：待验证`，也可写成 `**状态　待验证。**`。即使没有复查日期也会列出。到期的试验只列一次，归入 `due`。未到期的试验仍能用 `library` 找到，但只代表一个假设。
+- `trial`：标签含 `实验` 或 `试验`，正文第一条状态行写着 `状态：待验证`，也可写成 `**状态　待验证。**`。即使没有复查日期也会列出。到期的试验只列一次，归入 `due`。用 `review-queue` 找回试验，核验后再决定是否修改状态。
 
 选择一项具备条件的试验，按事先约好的办法检查。本人核对结果后，再手动记录反例、改变判断的依据和新状态。只改日期不会让待验证的试验消失。没有新证据就保留原状。
 
@@ -81,6 +81,6 @@ python3 -X utf8 -I notes.py new book '阅读方法' --tag 阅读 --source '个�
 
 ## 接收本人核过的草稿
 
-`python -X utf8 -I notes.py digest` 仅输出有效笔记数、到期数、含今天在内七天新增数和断链数，不输出笔记名或正文。所有统计都在本地完成。笔记库不会调用模型。
+`python -X utf8 -I notes.py digest` 仅输出有效笔记数、未到期的待验证试验数、到期数、含今天在内七天新增数和断链数，不输出笔记名或正文。所有统计都在本地完成。笔记库不会调用模型。
 
 可选步骤：只在本人要求时，从 [Personal Agent Kit 的队列](https://github.com/wdx9413/personal-agent-kit/blob/main/WORKER.md) 选择已接受的个人草稿。先确认来源、内容和保留范围，再把有用的判断改写到本地 `local/`。不要自动导入整份结果。草稿审核、任务验收和同意公开是三个决定。

@@ -15,7 +15,7 @@ LINK = re.compile(r"\[\[(" + KEY + r")\]\]")
 MARKDOWN = re.compile(r"(?<!!)\[[^\]\n]+\]\((?:\./)?(" + KEY + r")\.md(?:#[^)]*)?\)")
 QUERIES = ("list", "search", "due", "links", "audit")
 TRIAL_TAGS = {"实验", "试验"}
-TRIAL_STATUS = re.compile(r"^(?:\*\*)?状态(?:\*\*)?[ \t\u3000:：]+([^\s*。；]+)", re.MULTILINE)
+TRIAL_STATUS = re.compile(r"^(?:\*\*)?状态(?:\*\*)?[ \t\u3000:：]+[*`]*([^\s*`。；，,;]+)", re.MULTILINE)
 MOUNT_POINT_TAG = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)
 
 
@@ -75,22 +75,27 @@ def is_due(meta, today):
     return meta["due"] is not None and meta["due"] <= today.isoformat()
 
 
+def pending_trial(meta, body):
+    if TRIAL_TAGS.isdisjoint(meta["tags"]):
+        return False
+    status = TRIAL_STATUS.search(EXAMPLE.sub(lambda m: m[0] if m["inline"] else " ", body))
+    return bool(status and status[1] == "待验证")
+
+
 def review_queue(root, today):
     due, trials = [], []
     for key, (meta, body) in read(root).items():
         if is_due(meta, today):
             due.append({"key": key, "reason": "due", "due": meta["due"]})
-        elif not TRIAL_TAGS.isdisjoint(meta["tags"]):
-            status = TRIAL_STATUS.search(EXAMPLE.sub(" ", body))
-            if status and status[1] == "待验证":
-                trials.append({"key": key, "reason": "trial", "due": meta["due"]})
+        elif pending_trial(meta, body):
+            trials.append({"key": key, "reason": "trial", "due": meta["due"]})
     return sorted(due, key=lambda item: item["due"]) + trials
 
 
 def library(root, term, today):
     results = []
     for key, (meta, body) in read(root).items():
-        if is_due(meta, today):
+        if is_due(meta, today) or pending_trial(meta, body):
             continue
         caption = " · ".join([key, meta["title"], *meta["tags"]])
         if term.casefold() in (caption + " " + body).casefold():
@@ -170,6 +175,7 @@ def query(root, action, term, today):
             or (
                 action == "search"
                 and not due
+                and not pending_trial(meta, body)
                 and term.casefold()
                 in " ".join([key, meta["title"], *meta["tags"], body]).casefold()
             )
@@ -205,17 +211,19 @@ def review(root, key, due, today):
 
 def digest(root, today):
     records = read(root)
-    due = 0
+    due = trials = 0
     created = 0
     missing = 0
     for meta, body in records.values():
         due += int(is_due(meta, today))
+        trials += int(not is_due(meta, today) and pending_trial(meta, body))
         created += int(
             today - timedelta(days=7) < date.fromisoformat(meta["created"]) <= today
         )
         missing += len(references(body) - records.keys())
     return {
-        "active": len(records) - due,
+        "active": len(records) - due - trials,
+        "trials": trials,
         "due": due,
         "new": created,
         "unresolved": missing,

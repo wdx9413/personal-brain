@@ -148,8 +148,14 @@ class NotesTest(unittest.TestCase):
             {"key": "beta", "reason": "trial", "due": "2030-01-02"},
         ])
         self.assertEqual(notes.query(self.root, "due", "", TODAY), ["two", "zed"])
-        self.assertEqual(notes.library(self.root, "实验", TODAY), ["alpha · 实验 · 实验"])
+        self.assertEqual(notes.library(self.root, "实验", TODAY), [])
+        self.assertEqual(notes.digest(self.root, TODAY)["trials"], 2)
         self.assertEqual(notes.query(self.root, "search", "旧试验", TODAY), [])
+        self.assertEqual(notes.query(self.root, "search", "比较两次", TODAY), [])
+
+    def test_trial_status_variants(self):
+        for text in ["状态：待验证，稍后复查", "状态：`待验证`", "状态：**待验证**"]:
+            self.assertTrue(notes.pending_trial({"tags": ["实验"]}, text))
 
     def test_queue_skips_mentions_examples_and_done(self):
         for key, tags, body in [
@@ -219,7 +225,7 @@ class NotesTest(unittest.TestCase):
 
     def test_digest(self):
         result = notes.digest(self.root, TODAY)
-        self.assertEqual(result, {"active": 1, "due": 1, "new": 2, "unresolved": 0})
+        self.assertEqual(result, {"active": 1, "trials": 0, "due": 1, "new": 2, "unresolved": 0})
         self.assertNotIn("Reading", str(result))
         self.assertEqual(notes.digest(self.root, date(2030, 1, 8))["new"], 0)
         self.b.write_text(self.b.read_text() + "[[absent]]")

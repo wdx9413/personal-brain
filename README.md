@@ -23,7 +23,7 @@
 
 [从还错一本书开始](topics/ai-native/README.md) · [离线练习与交接步骤](https://github.com/wdx9413/personal-agent-kit) 中的 `workflows/ai-native.md`
 
-在本仓根目录用 `python -X utf8 -I notes.py library 复盘` 查正式笔记，换成你要找的词。它略过到期项，`search` 默认只查本机草稿。macOS/Linux 可用 `python3`。
+在本仓根目录用 `python -X utf8 -I notes.py library 复盘` 查正式笔记，换成你要找的词。它略过到期项和待验证的试验，`search` 默认只查本机草稿。macOS/Linux 可用 `python3`。
 
 想找下一件值得验证的事，运行 `python -X utf8 -I notes.py --root notes review-queue`。先看哪些旧判断到了复查日期，再看哪些试验还缺证据。只查到期项仍用 `python -X utf8 -I notes.py --root notes due`。
 
