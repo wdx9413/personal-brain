@@ -30,8 +30,9 @@
 例如，读到“先写结论能减少返工”，可以请 AI [设计一个反例](GUIDE.md#请-ai-设计下一次检验)：读者更快说出了下一步，却漏掉了必须先满足的条件，这算改进吗？等真正试过，再由自己决定要不要改写原来的判断。
 
 <details>
-<summary>按问题找 15 篇笔记</summary>
+<summary>按问题找 16 篇笔记</summary>
 
+- [AI 工程的分水岭：上下文与脚手架](notes/ai-native-harness.md)
 - [我把哪些决定留给自己](notes/principles.md)
 - [怎样把一句模糊的要求变成能验收的任务](notes/task-design.md)
 - [什么时候值得单独设一个角色](notes/agent-design.md)

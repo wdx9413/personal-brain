@@ -25,6 +25,7 @@
 
 ## 怎样设计、写清楚和实现
 
+- [AI 工程的分水岭：上下文与脚手架](../../notes/ai-native-harness.md)
 - [怎样让第一次接触产品的人读懂需求](../../notes/product-design.md)
 - [小工具什么时候需要更复杂的设计](../../notes/architecture-design.md)
 - [背景、现状和目标怎样写才不重复](../../notes/writing.md)
