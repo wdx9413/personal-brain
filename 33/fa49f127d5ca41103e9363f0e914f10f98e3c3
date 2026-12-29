@@ -1,0 +1,23 @@
+notes/ai-native-harness.md
+  s_6d4a148ee65d2e::t_2e799d47eb3c12 1-42
+README.md
+  s_6d4a148ee65d2e::t_6e4dc6bd57597e 33,35
+topics/ai-native/README.md
+  s_6d4a148ee65d2e::t_3b8676ee9fef35 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "33fa49f127d5ca41103e9363f0e914f10f98e3c3",
+  "prompts": {},
+  "sessions": {
+    "s_6d4a148ee65d2e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "b9b02824-6098-41ba-8c15-2155c6a1a377",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "wdx9413 <33523012+wdx9413@users.noreply.github.com>"
+    }
+  }
+}
