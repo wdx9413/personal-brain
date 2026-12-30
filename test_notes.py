@@ -266,7 +266,18 @@ class NotesTest(unittest.TestCase):
         for key, (meta, body) in notes.read(shelf).items():
             self.assertIn(f"({paths[key].relative_to(base).as_posix()})", home)
             self.assertIn("# " + meta["title"], body)
+            if "这是待做的试验" in body:
+                self.assertTrue(notes.pending_trial(meta, body), f"{key} must be marked as pending trial")
         self.assertEqual(notes.query(shelf, "audit", "", TODAY), [])
+        # Pending trials must stay out of formal retrieval (library & search) and appear in review_queue.
+        queue_keys = {item["key"] for item in notes.review_queue(shelf, date(2026, 12, 30))}
+        self.assertIn("continuous-improvement", queue_keys)
+        self.assertIn("format-trial", queue_keys)
+        self.assertNotIn("continuous-improvement", notes.query(shelf, "search", "流程调整", date(2026, 12, 30)))
+        self.assertEqual(
+            [line for line in notes.library(shelf, "流程调整", date(2026, 12, 30)) if line.startswith("continuous-improvement ")],
+            [],
+        )
 
     def test_examples_are_not_links(self):
         body = r"""
