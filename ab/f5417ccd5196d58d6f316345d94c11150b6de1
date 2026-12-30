@@ -1,0 +1,21 @@
+test_notes.py
+  s_ea1291847b1674::t_d2697bc4ea2e32 269-270,272-280
+notes/continuous-improvement.md
+  s_ea1291847b1674::t_944901d606b0f6 1,4-5,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "abf5417ccd5196d58d6f316345d94c11150b6de1",
+  "prompts": {},
+  "sessions": {
+    "s_ea1291847b1674": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "775617ed-9b0b-4f3d-a874-7966770fecdc",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "wdx9413 <33523012+wdx9413@users.noreply.github.com>"
+    }
+  }
+}
