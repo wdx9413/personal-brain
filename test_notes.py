@@ -24,6 +24,44 @@ class NotesTest(unittest.TestCase):
             self.root, "two", "Follow up", [], "2030-01-01", "See [[one]]", TODAY
         )
 
+    def test_formal_review_readback(self):
+        repo = self.root.parent
+        shelf = repo / "notes"
+        def git(*args):
+            subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+        git("init", "-q", "-b", "main")
+        git("remote", "add", "origin", str(repo))
+        notes.create(shelf, "active", "Current", [], None, "A", TODAY)
+        notes.create(shelf, "past", "Due", [], "2020-01-01", "B", date(2020, 1, 1))
+        trial = notes.create(shelf / "craft", "trial", "Trial", ["实验"], None, "状态：待验证", TODAY)
+        (shelf / "ignored.txt").write_text("ignored")
+        git("add", "notes")
+        git("-c", "user.name=fixture", "-c", "user.email=test@local", "commit", "-qm", "notes")
+        def report():
+            return notes.review_report(repo, TODAY)
+        data = report()
+        self.assertEqual(data["format"], "brain.review")
+        self.assertEqual((data["active"], data["due"], data["trials"]), (1, 1, 1))
+        self.assertEqual((data["sync"], data["different"], data["recalled"]), ("matched", 0, 1))
+        self.assertNotIn("Current", json.dumps(data))
+        self.assertNotIn("Reading", json.dumps(data))
+        script = repo / "notes.py"
+        script.write_bytes(Path(notes.__file__).read_bytes())
+        def cli(*args):
+            return subprocess.run([sys.executable, "-I", script, *args], cwd=repo, capture_output=True, check=False)
+        self.assertEqual(json.loads(cli("review-report").stdout)["recalled"], 1)
+        self.assertNotEqual(cli("--root", "local", "review-report").returncode, 0)
+        trial.write_text(trial.read_text().replace("待验证", "已验证"))
+        (shelf / "past.md").unlink()
+        notes.create(shelf, "new", "New", [], None, "C", TODAY)
+        self.assertEqual(report()["different"], 3)
+        self.assertEqual(report()["sync"], "different")
+        git("remote", "remove", "origin")
+        unavailable = report()
+        self.assertEqual(unavailable["sync"], "unknown")
+        self.assertIsNone(unavailable["different"])
+        self.assertIsNone(unavailable["recalled"])
+
     def test_search(self):
         self.assertEqual(notes.query(self.root, "search", "BOOKS", TODAY), ["one"])
         self.assertEqual(notes.query(self.root, "search", "follow", TODAY), [])

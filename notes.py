@@ -5,7 +5,9 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
+import time
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -230,11 +232,67 @@ def digest(root, today):
     }
 
 
+def review_report(repo, today):
+    """Compare formal notes with the advertised main commit, without fetching or checking out."""
+    shelf = repo / "notes"
+    paths = note_paths(shelf)
+    report = {"format": "brain.review", "at": time.time_ns() // 1_000_000,
+              **digest(shelf, today), "sync": "unknown", "different": None, "recalled": None}
+
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1")
+    env["GIT_ALLOW_PROTOCOL"] = "https:ssh:file"
+
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, capture_output=True, check=True, timeout=15,
+            env=env,
+        ).stdout
+
+    try:
+        require(Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve() == repo)
+        git("remote", "get-url", "origin")
+        ref = "refs/heads/main"
+        head, name = git("ls-remote", "--exit-code", "origin", ref).decode().strip().split()
+        require(name == ref and re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", head))
+        remote = {}
+        for row in git("ls-tree", "-rz", head, "--", "notes").split(b"\0"):
+            if not row:
+                continue
+            info, filename = row.decode().split("\t", 1)
+            if not filename.endswith(".md") or (filename.count("/") > 1 and not filename.startswith("notes/craft/")):
+                continue
+            mode, kind, oid = info.split()
+            require(kind == "blob" and mode in ("100644", "100755"))
+            remote[filename] = oid
+        local = {path.relative_to(repo).as_posix(): path for path in paths.values()}
+        different = len(remote.keys() ^ local.keys())
+        with TemporaryDirectory() as tmp:
+            snapshot = Path(tmp).resolve()
+            for filename in remote.keys() & local.keys():
+                path = local[filename]
+                content = git("cat-file", "blob", remote[filename])
+                if content != path.read_bytes():
+                    different += 1
+                    continue
+                # Only materialize validated local names, never paths supplied by Git.
+                (snapshot / path.name).write_bytes(content)
+            recalled = len(library(snapshot, "", today))
+            require(different or recalled == report["active"])
+        report.update(sync="different" if different else "matched", different=different,
+                      recalled=recalled, remoteHead=head)
+    except (subprocess.SubprocessError, ValueError, OSError):
+        # Missing objects, a missing branch and offline operation cannot prove sync.
+        pass
+    return report
+
+
 def cli():  # pragma: no cover
     parser = argparse.ArgumentParser(description="本地 Markdown 笔记")
     parser.add_argument("--root", type=Path, default=None)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("digest")
+    sub.add_parser("review-report", help="仅核对正式库与 origin/main，输出复盘统计")
     sub.add_parser("review-queue", help="列出到期项和待验证的试验，默认查正式库")
     sub.add_parser("library").add_argument("term", nargs="?", default="")
     new = sub.add_parser("new")
@@ -252,6 +310,10 @@ def cli():  # pragma: no cover
             cmd.add_argument("term")
     a = parser.parse_args()
     today = date.today()
+    if a.action == "review-report":
+        require(a.root is None)
+        print(json.dumps(review_report(Path(__file__).resolve().parent, today)))
+        return
     if a.action == "review-queue":
         print(json.dumps(review_queue(a.root or Path("notes"), today)))
         return

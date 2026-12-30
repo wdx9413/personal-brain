@@ -8,10 +8,11 @@
 | --- | --- |
 | 正式笔记，包括正文里的关键词 | `python -X utf8 -I notes.py library 复盘` |
 | 到期的正式笔记 | `python -X utf8 -I notes.py --root notes due` |
+| 核对正式库和远端主分支 | `python -X utf8 -I notes.py review-report` |
 | 到期项和待验证的试验 | `python -X utf8 -I notes.py --root notes review-queue` |
 | 本机草稿 | `python -X utf8 -I notes.py search 复盘` |
 
-`library` 和 `search` 都跳过到期项和待验证的试验。`library` 和 `review-queue` 默认只查 `notes/`，其余命令默认查 `local/`。换库时把 `--root` 放在子命令前。`local/` 被 Git 忽略，不是加密保险箱；只有本人允许时才查草稿。
+`library` 和 `search` 都跳过到期项和待验证的试验。`library` 和 `review-queue` 默认只查 `notes/`，`review-report` 固定检查本仓正式库，其他命令默认查 `local/`。换库时把 `--root` 放在子命令前。`local/` 被 Git 忽略，不是加密保险箱；只有本人允许时才查草稿。
 
 ## 选一种写法
 
@@ -49,6 +50,10 @@ python3 -X utf8 -I notes.py new book '阅读方法' --tag 阅读 --source '个�
 例如，想试试“先写结论能减少返工”。找两道难度相近、允许试用的练习，保留相同的材料和验收条件，只换回答顺序。请读者独立说出下一步和必要前提，记下是否需要追问。即使追问少了，只要漏掉必要前提，就先恢复原写法。没有合适的对照时，保留问题，不把预期写成结果。
 
 ## 每周回顾
+
+用 `python -X utf8 -I notes.py review-report` 只读查询 `origin/main` 当前提交。命令从本地 Git 对象读取该提交的笔记，逐篇比较原始内容，在独立临时目录重新检索内容一致的笔记。只输出计数、时间和可核对的提交号，不读取本机草稿。远端不可用或本地缺少该提交时，`sync` 为 `unknown`。不自动拉取、提交或推送。
+
+`different` 统计新增、缺失和内容不同的路径，不能据此判断哪一侧较新。`recalled` 只统计两边一致且仍能召回的正式笔记。本人筛选并独立改写的草稿仍需逐篇确认才能公开。复验出现反例时，先记录原判断的适用范围和反例，经确认修订后再走同样的检查。
 
 先看 `python -X utf8 -I notes.py --root notes review-queue`。它只列待办，不会改正文、日期或状态，也不会调用模型。返回 JSON 数组，每项只有笔记名 `key`、原因 `reason` 和复查日期 `due`（无日期为 `null`）。没有待办时返回 `[]`。
 
