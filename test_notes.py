@@ -192,7 +192,8 @@ class NotesTest(unittest.TestCase):
         self.assertEqual(notes.query(self.root, "search", "比较两次", TODAY), [])
 
     def test_trial_status_variants(self):
-        for text in ["状态：待验证，稍后复查", "状态：`待验证`", "状态：**待验证**"]:
+        for text in ["状态：待验证，稍后复查", "状态：`待验证`", "状态：**待验证**",
+                     "- **状态**：待验证（补样本）", "  状态：待验证。", "状态：待验证."]:
             self.assertTrue(notes.pending_trial({"tags": ["实验"]}, text))
 
     def test_queue_skips_mentions_examples_and_done(self):

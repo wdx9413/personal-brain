@@ -17,7 +17,7 @@ LINK = re.compile(r"\[\[(" + KEY + r")\]\]")
 MARKDOWN = re.compile(r"(?<!!)\[[^\]\n]+\]\((?:\./)?(" + KEY + r")\.md(?:#[^)]*)?\)")
 QUERIES = ("list", "search", "due", "links", "audit")
 TRIAL_TAGS = {"实验", "试验"}
-TRIAL_STATUS = re.compile(r"^(?:\*\*)?状态(?:\*\*)?[ \t\u3000:：]+[*`]*([^\s*`。；，,;]+)", re.MULTILINE)
+TRIAL_STATUS = re.compile(r"^ {0,3}(?:[-+*][ \t]+)?(?:\*\*)?状态(?:\*\*)?[ \t\u3000:：]+[*`]*([^\s*`。；，,;.（(]+)", re.MULTILINE)
 MOUNT_POINT_TAG = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)
 
 
